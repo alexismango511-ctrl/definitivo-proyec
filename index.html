@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BuenStock - Gestión Avanzada</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --background: #070b14; 
+            --card-bg: #0d1220;    
+            --text-main: #f1f5f9;
+            --text-dim: #94a3b8;
+            --border: #1e293b;
+            --neon-blue: #00f2fe;
+            --neon-purple: #4facfe;
+            --neon-glow: rgba(0, 242, 254, 0.5);
+            --success-neon: #0fef9e;
+            --danger-neon: #ff2e63;
+            --warning: #facc15;
+        }
+
+        @keyframes neonFlicker {
+            0%, 100% { opacity: 1; text-shadow: 0 0 7px var(--neon-blue), 0 0 10px var(--neon-blue); }
+            50% { opacity: 0.8; text-shadow: 0 0 4px var(--neon-blue), 0 0 8px var(--neon-blue); }
+        }
+
+        body { 
+            font-family: 'Segoe UI', sans-serif; 
+            background-color: var(--background); 
+            margin: 0; padding: 10px; 
+            color: var(--text-main); 
+            display: flex; flex-direction: column; align-items: center; 
+            min-height: 100vh;
+        }
+
+        /* --- LOGIN --- */
+        #login-screen { 
+            background: var(--card-bg); padding: 40px 30px; border-radius: 20px; 
+            border: 2px solid var(--neon-blue); box-shadow: 0 0 20px var(--neon-glow); 
+            width: 90%; max-width: 340px; text-align: center; margin-top: 10vh; position: relative;
+        }
+
+        .brand-name { font-size: 32px; font-weight: 800; animation: neonFlicker 2s infinite alternate; margin-bottom: 25px;}
+
+        .neon-input { 
+            padding: 12px; border: 1px solid var(--border); border-radius: 8px; 
+            background: rgba(0,0,0,0.4); color: #fff; width: 100%; box-sizing: border-box; margin-bottom: 15px;
+        }
+        
+        .btn-neon { 
+            padding: 15px; background: transparent; color: var(--neon-blue); 
+            border: 2px solid var(--neon-blue); border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%;
+        }
+
+        /* --- MAIN --- */
+        #main-content { 
+            display: none; width: 100%; max-width: 1000px; 
+            background: var(--card-bg); padding: 15px; border-radius: 15px; border: 1px solid var(--border);
+        }
+
+        .form-registro { 
+            display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 25px; 
+            background: rgba(255,255,255,0.02); padding: 15px; border-radius: 12px; 
+        }
+
+        @media (min-width: 600px) { .form-registro { grid-template-columns: 1fr 1fr; } }
+
+        .btn-add { 
+            grid-column: 1 / -1; padding: 12px; background: var(--success-neon); 
+            color: #000; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; 
+        }
+
+        .table-container { width: 100%; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 550px; }
+        th { padding: 10px; color: var(--text-dim); text-align: left; font-size: 11px; border-bottom: 2px solid var(--border); text-transform: uppercase; }
+        td { padding: 12px 10px; border-bottom: 1px solid var(--border); font-size: 14px; }
+
+        .prod-img { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; }
+        
+        .btn-icon { padding: 8px; border-radius: 6px; border: none; cursor: pointer; color: #fff; display: flex; align-items: center; justify-content: center;}
+        .btn-sell { background: var(--warning); color: #000; font-weight: bold; }
+        .btn-delete-row { background: #1e293b; color: #fca5a5; }
+        .btn-pdf { background: #4facfe; color: #fff; }
+
+        .input-qty {
+            width: 45px; background: #070b14; border: 1px solid var(--border);
+            color: var(--neon-blue); border-radius: 5px; padding: 5px; text-align: center;
+            font-weight: bold;
+        }
+
+        .total-card { 
+            margin-top: 20px; background: linear-gradient(135deg, var(--neon-purple), var(--neon-blue)); 
+            color: #000; padding: 20px; border-radius: 12px; text-align: center; font-weight: bold;
+        }
+
+        .historial-container {
+            margin-top: 25px; padding: 15px;
+            background: rgba(0,0,0,0.3); border-radius: 12px; border: 1px solid var(--border);
+        }
+        
+        .historial-item {
+            display: flex; flex-direction: column; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .historial-info { display: flex; justify-content: space-between; align-items: center; }
+        .historial-fecha { font-size: 11px; color: var(--text-dim); margin-top: 4px; }
+
+        .caja-acumulada {
+            margin-top: 15px; background: rgba(15, 239, 158, 0.1); border: 1px solid var(--success-neon); 
+            padding: 15px; border-radius: 10px; text-align: center; color: var(--success-neon);
+        }
+
+        .low-stock { background: var(--danger-neon) !important; color: #fff; box-shadow: 0 0 10px var(--danger-neon); }
+
+        @media print {
+            body { background: white !important; color: black !important; }
+            .form-registro, .btn-icon, .btn-add, .btn-pdf, button, .input-qty, .actions-col { display: none !important; }
+            #main-content { display: block !important; border: none !important; }
+            .brand-name-print { display: block !important; text-align: center; font-size: 20px; margin-bottom: 20px; }
+        }
+        .brand-name-print { display: none; }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <div class="brand-name">BuenStock</div>
+        <input type="password" id="accessKey" placeholder="Introduce clave" class="neon-input">
+        <button class="btn-neon" onclick="entrar()">Entrar al Sistema</button>
+    </div>
+
+    <div id="main-content">
+        <div class="brand-name-print">REPORTE DE INVENTARIO - BUENSTOCK</div>
+        
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <h2 style="margin:0; color: var(--neon-blue); font-size: 22px;">BuenStock</h2>
+            <div style="display: flex; gap: 8px;">
+                <button class="btn-icon btn-pdf" onclick="window.print()"><i class="fas fa-print"></i></button>
+                <button class="btn-icon btn-delete-row" onclick="location.reload()"><i class="fas fa-sign-out-alt"></i></button>
+            </div>
+        </div>
+
+        <div class="form-registro">
+            <input type="text" id="prodNombre" placeholder="Producto">
+            <input type="number" id="prodStock" placeholder="Stock">
+            <input type="number" id="prodPrecio" placeholder="Precio Bs.">
+            <input type="text" id="prodImg" placeholder="Link Imagen (Opcional)">
+            <button class="btn-add" onclick="agregarProducto()">GUARDAR PRODUCTO</button>
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Item</th>
+                        <th>Nombre</th>
+                        <th>Stock</th>
+                        <th>Precio</th>
+                        <th class="actions-col">Vender Cant.</th>
+                    </tr>
+                </thead>
+                <tbody id="listaProds"></tbody>
+            </table>
+        </div>
+
+        <div class="total-card">
+            <small>VALOR TOTAL EN ALMACÉN</small>
+            <div id="granTotal" style="font-size: 24px;">Bs. 0.00</div>
+        </div>
+
+        <div class="historial-container">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h4 style="margin:0; font-size: 14px;"><i class="fas fa-shopping-cart"></i> Registro de Ventas</h4>
+                <button class="btn-icon" style="background: var(--danger-neon); font-size: 10px; padding: 5px 10px;" onclick="borrarHistorial()">LIMPIAR</button>
+            </div>
+            <div id="listaVentas"></div>
+            <div class="caja-acumulada">
+                <small>CAJA TOTAL ACUMULADA</small>
+                <div id="totalCaja" style="font-size: 20px; font-weight: 800;">Bs. 0.00</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let productos = JSON.parse(localStorage.getItem('productos_lab')) || [];
+        let ventas = JSON.parse(localStorage.getItem('ventas_lab')) || [];
+
+        function entrar() {
+            if (document.getElementById('accessKey').value === "1234") {
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('main-content').style.display = 'block';
+                render();
+            } else { alert("Clave incorrecta"); }
+        }
+
+        function agregarProducto() {
+            const n = document.getElementById('prodNombre').value;
+            const s = parseInt(document.getElementById('prodStock').value);
+            const p = parseFloat(document.getElementById('prodPrecio').value);
+            const i = document.getElementById('prodImg').value || 'https://via.placeholder.com/50/1e293b/ffffff?text=BS';
+            if (n && !isNaN(s) && !isNaN(p)) { 
+                productos.push({ nombre: n, stock: s, precio: p, img: i }); 
+                save(); 
+                document.querySelectorAll('.form-registro input').forEach(inp => inp.value = "");
+            }
+        }
+
+        function venderMultiple(idx) {
+            const inputQty = document.getElementById(`qty-${idx}`);
+            const cantidadAVender = parseInt(inputQty.value);
+
+            if (isNaN(cantidadAVender) || cantidadAVender <= 0) {
+                alert("Ingresa una cantidad válida");
+                return;
+            }
+
+            if(productos[idx].stock >= cantidadAVender) {
+                productos[idx].stock -= cantidadAVender;
+                const d = new Date();
+                const montoTotalVenta = productos[idx].precio * cantidadAVender;
+                
+                ventas.unshift({
+                    producto: productos[idx].nombre,
+                    cantidad: cantidadAVender,
+                    detalle: `${d.toLocaleDateString()} ${d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}`,
+                    precioUnitario: productos[idx].precio,
+                    totalVenta: montoTotalVenta
+                });
+                save();
+            } else { 
+                alert("No tienes suficiente stock para vender esa cantidad");
+            }
+        }
+
+        function borrarProd(idx) { if(confirm("¿Eliminar de la lista?")) { productos.splice(idx, 1); save(); } }
+        function borrarHistorial() { if(confirm("¿Reiniciar caja y borrar historial?")) { ventas = []; save(); } }
+
+        function save() {
+            localStorage.setItem('productos_lab', JSON.stringify(productos));
+            localStorage.setItem('ventas_lab', JSON.stringify(ventas));
+            render();
+        }
+
+        function render() {
+            const tb = document.getElementById('listaProds');
+            tb.innerHTML = "";
+            let tA = 0, tC = 0;
+
+            productos.forEach((p, i) => {
+                tA += (p.stock * p.precio);
+                const stockAlert = p.stock < 5 ? 'low-stock' : '';
+                tb.innerHTML += `<tr>
+                    <td><img src="${p.img}" class="prod-img" onerror="this.src='https://via.placeholder.com/50'"></td>
+                    <td><b>${p.nombre}</b></td>
+                    <td><span class="${stockAlert}" style="padding:4px 8px; border-radius:5px; background:#1e293b; font-weight:bold;">${p.stock}</span></td>
+                    <td>${p.precio.toLocaleString('es-VE')}</td>
+                    <td class="actions-col">
+                        <div style="display:flex; align-items:center; gap: 5px;">
+                            <input type="number" value="1" min="1" class="input-qty" id="qty-${i}">
+                            <button class="btn-icon btn-sell" onclick="venderMultiple(${i})"><i class="fas fa-cart-plus"></i></button>
+                            <button class="btn-icon btn-delete-row" onclick="borrarProd(${i})"><i class="fas fa-times"></i></button>
+                        </div>
+                    </td>
+                </tr>`;
+            });
+
+            const lv = document.getElementById('listaVentas');
+            lv.innerHTML = ventas.length ? "" : "<p style='text-align:center; color: var(--text-dim); font-size:12px;'>Sin ventas</p>";
+            
+            ventas.forEach(v => {
+                tC += v.totalVenta;
+                lv.innerHTML += `<div class="historial-item">
+                    <div class="historial-info">
+                        <span>✅ <b>${v.producto}</b> <small style="color:var(--neon-purple)">(x${v.cantidad})</small></span>
+                        <span style="color:var(--success-neon); font-weight:bold;">Bs. ${v.totalVenta.toLocaleString('es-VE')}</span>
+                    </div>
+                    <div class="historial-fecha">${v.detalle} - Unitario: Bs. ${v.precioUnitario}</div>
+                </div>`;
+            });
+
+            document.getElementById('granTotal').innerText = "Bs. " + tA.toLocaleString('es-VE', {minimumFractionDigits: 2});
+            document.getElementById('totalCaja').innerText = "Bs. " + tC.toLocaleString('es-VE', {minimumFractionDigits: 2});
+        }
+    </script>
+</body>
+</html>
